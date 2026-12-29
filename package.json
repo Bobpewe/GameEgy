@@ -1,0 +1,15 @@
+{
+  "name": "douat",
+  "version": "1.0.0",
+  "description": "Douât : un rogue-lite d'action dans la mythologie égyptienne, avec three.js",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "build": "node tools/build.mjs",
+    "test": "node tools/test.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.0"
+  }
+}
