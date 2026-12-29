@@ -14,7 +14,8 @@ export const GODS = {
 export const GK = Object.keys(GODS);
 export const SLOTS = { atk: { name: 'Attaque', icon: 'sword' }, spe: { name: 'Spécial', icon: 'spin' }, dash: { name: 'Esquive', icon: 'dash' }, heka: { name: 'Heka', icon: 'vase' }, ult: { name: 'Colère', icon: 'sun' } };
 export const RARITY = [{ n: 'Commune', c: '#cfc3b0', m: 1 }, { n: 'Rare', c: '#4fb4ff', m: 1.4 }, { n: 'Épique', c: '#c876ff', m: 1.8 }, { n: 'Légendaire', c: '#ffb429', m: 2.4 }];
-const b = v => `<b>${v}</b>`;
+const b = v => `<b>${String(v).replace('.', ',')}</b>`;
+export const deGod = g => (/^[IH]/.test(GODS[g].name) ? 'd’' : 'de ') + GODS[g].name;
 const slotB = (god, a) => Object.entries(a).map(([slot, [name, v, desc]]) => ({ id: god + '_' + slot, god, slot, name, v, desc }));
 export const BOONS = [
   ...slotB('sekhmet', { atk: ['Griffe ardente', 11, v => `Ton attaque inflige ${b(v)} de Brûlure.`], spe: ['Morsure du soleil', 22, v => `Ton spécial inflige ${b(v)} de Brûlure.`], dash: ['Sillage de braise', 16, v => `Ton esquive laisse une traînée de feu (${b(v)} de Brûlure).`], heka: ['Vase de sang', 17, v => `Ton Heka laisse un brasier : ${b(v)} de Brûlure par seconde.`], ult: ['Colère de Sekhmet', 200, v => `Une éruption inflige ${b(v)} dégâts tout autour de toi et embrase tout.`] }),
@@ -95,7 +96,8 @@ export const UPGRADES = [
 ];
 export const AMULETS = {
   anubis: { name: 'Bandelette d’Anubis', icon: 'heart', desc: '+25 PV maximum.', how: 'Offre un lotus à Anubis' }, thot: { name: 'Calame de Thot', icon: 'book', desc: 'Ta première bénédiction est au moins Épique.', how: 'Offre un lotus à Thot' }, ptah: { name: 'Ciseau de Ptah', icon: 'hammer', desc: 'Tu commences la nuit avec un marteau de Ptah.', how: 'Offre 2 lotus à Ptah' }, bes: { name: 'Tambourin de Bès', icon: 'coin', desc: '+100 débens au départ, prix réduits de 20 %.', how: 'Offre un lotus à Bès' }, ammout: { name: 'Collier d’Ammout', icon: 'jaw', desc: '+20 % de dégâts contre les gardiens, qui t’en infligent 15 % de moins.', how: 'Offre un lotus à Ammout' },
-  ...Object.fromEntries(GK.map(g => ['sceau_' + g, { name: 'Sceau ' + ({ isis: 'd’Isis', horus: 'd’Horus' }[g] || 'de ' + GODS[g].name), icon: GODS[g].icon, desc: `La première bénédiction de la nuit vient ${{ isis: 'd’Isis', horus: 'd’Horus' }[g] || 'de ' + GODS[g].name}.`, how: `Accepte 4 faveurs ${{ isis: 'd’Isis', horus: 'd’Horus' }[g] || 'de ' + GODS[g].name}`, god: g }])), };
+  ...Object.fromEntries(GK.map(g => ['sceau_' + g, { name: 'Sceau ' + deGod(g), icon: GODS[g].icon, desc: `La première bénédiction de la nuit vient ${deGod(g)}.`, how: `Accepte 4 faveurs ${deGod(g)}`, god: g }])),
+};
 
 // ---------------------------------------------------------------- statistiques calculées
 export function recalc() {

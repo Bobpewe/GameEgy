@@ -8,9 +8,9 @@ import { spark, burst } from './fx.js';
 export const N = 46, H = N / 2; // grille 1 m
 export const BIOMES = [
   { name: 'Les Sables de Rosétaou', floor: 0xc79a62, floor2: 0xa97a48, wall: 0xa8693c, trim: 0x1c8f9a, cliff: 0x6a3e2a, bg: 0x0d0718, hemi: [0x7a86e0, 0x5a2c18, 1.25], sun: [0xffd49a, 2.5], light: 0xff9a3c, p0: 0x120a24, p1: 0x3a2038, p2: 0x7a4a3a, plane: 0, tint: [1.03, 1, .96], motes: 0xffd890, shadow: [.05, .03, .16], rock: 0x7a4a30 },
-  { name: 'Le Lac de Feu', floor: 0x6a4258, floor2: 0x4e2d48, wall: 0x5a2a3e, trim: 0xd94a1e, cliff: 0x34142a, bg: 0x170510, hemi: [0xb05a80, 0x7a1c08, 1.2], sun: [0xffa878, 2.1], light: 0xff5a1c, p0: 0x3a0606, p1: 0xd83808, p2: 0xffb030, plane: 1, tint: [1.06, .97, .95], motes: 0xff7a30, shadow: [.12, .01, .06], rock: 0x3a1c30 },
+  { name: 'Le Lac de Feu', floor: 0x6f6a96, floor2: 0x544a7a, wall: 0x5c3558, trim: 0xd94a1e, cliff: 0x3a1c34, bg: 0x140614, hemi: [0x9a88d0, 0x8a3010, 1.25], sun: [0xffd0a8, 2.2], light: 0xff7a2c, p0: 0x2a0508, p1: 0x9a2406, p2: 0xf08018, plane: 1, tint: [1.02, .99, .98], motes: 0xff7a30, shadow: [.07, .01, .12], rock: 0x463050 },
   { name: 'L’Abîme de Noun', floor: 0x2f6a72, floor2: 0x24505f, wall: 0x2a3a6a, trim: 0xd85aa0, cliff: 0x16244a, bg: 0x04041a, hemi: [0x5a90ff, 0x3a1060, 1.35], sun: [0xc0dcff, 1.9], light: 0x4adfff, p0: 0x040424, p1: 0x28106a, p2: 0xd850b0, plane: 2, tint: [.96, 1, 1.07], motes: 0x80e8ff, shadow: [.02, .02, .18], rock: 0x24306a },
-  { name: 'La Salle des Deux Vérités', floor: 0x3a4f96, floor2: 0x2c3c7a, wall: 0x27367a, trim: 0xf2b233, cliff: 0x18204e, bg: 0x060618, hemi: [0x90a8ff, 0x50301a, 1.35], sun: [0xffdca8, 2.2], light: 0xffb04a, p0: 0x04102a, p1: 0x0e3a5a, p2: 0x6ad0e0, plane: 2, tint: [1.01, 1, 1.02], motes: 0xffe0a0, shadow: [.03, .03, .16], rock: 0x2c3c7a },
+  { name: 'La Salle des Deux Vérités', floor: 0x3a4f96, floor2: 0x2c3c7a, wall: 0x27367a, trim: 0xf2b233, cliff: 0x18204e, bg: 0x060618, hemi: [0x90a8ff, 0x50301a, 1.35], sun: [0xffdca8, 2.2], light: 0xff9440, p0: 0x04102a, p1: 0x0e3a5a, p2: 0x6ad0e0, plane: 2, tint: [1.01, 1, 1.02], motes: 0xffe0a0, shadow: [.03, .03, .16], rock: 0x2c3c7a },
 ];
 
 // ---------------------------------------------------------------- textures peintes
@@ -68,13 +68,13 @@ const PLANE_FS = `varying vec3 w;uniform float t;uniform vec3 a,b,d;uniform int 
 float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.2)))*43758.5);}float n(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.28+n(p*4.3+9.)*.17;}
 void main(){vec2 p=w.xz;vec3 c;if(k==0){float f=fb(p*.09+vec2(t*.04,t*.02)+fb(p*.05));c=mix(a,b,smoothstep(.3,.7,f));c=mix(c,d,smoothstep(.62,.85,f)*.5);}
-else if(k==1){vec2 q=p*.16+vec2(t*.05,-t*.03);float f=fb(q+fb(q*1.7+t*.05)*1.4);float cr=abs(f-.5);c=mix(d*2.2,b*1.3,smoothstep(0.,.045,cr));c=mix(c,a,smoothstep(.04,.13,cr));}
+else if(k==1){vec2 q=p*.16+vec2(t*.05,-t*.03);float f=fb(q+fb(q*1.7+t*.05)*1.4);float cr=abs(f-.5);c=mix(d*1.5,b*1.1,smoothstep(0.,.045,cr));c=mix(c,a,smoothstep(.04,.13,cr));}
 else{vec2 q=p*.07;float f=fb(q+vec2(fb(q*1.6+t*.03),fb(q*1.3-t*.025))*1.7);c=mix(a,b,smoothstep(.35,.62,f));c=mix(c,d,smoothstep(.6,.8,f)*.45);vec2 s=p*1.1;vec2 i=floor(s);float r=h(i);float st=step(.965,r)*smoothstep(.35,.0,length(fract(s)-.5));c+=st*(.6+.6*sin(t*2.+r*90.))*vec3(1.2,1.4,1.8);}
 gl_FragColor=vec4(c,1.);}`;
 
 export class Room {
   constructor(o) { // {biome, shape, seed, doors:[{icon,color,...}], props, hazards}
-    this.o = o; this.b = BIOMES[o.biome]; this.g = new THREE.Group(); G.scene.add(this.g); this.r = rng(o.seed ?? (Math.random() * 1e9)); this.solids = []; this.vases = []; this.torches = []; this.traps = []; this.doors = []; this.anim = []; this.t = 0;
+    this.o = o; this.b = o.wood ? { ...BIOMES[o.biome], floor: 0xb87a48, floor2: 0x8f5a34, rock: 0x7a4a2a, cliff: 0x5a3420 } : BIOMES[o.biome]; this.g = new THREE.Group(); G.scene.add(this.g); this.r = rng(o.seed ?? (Math.random() * 1e9)); this.solids = []; this.vases = []; this.torches = []; this.traps = []; this.doors = []; this.anim = []; this.t = 0;
     const m = this.m = new Uint8Array(N * N); SHAPES[o.shape](m); this.block = new Uint8Array(N * N); this.flow = new Int16Array(N * N);
     this.cells = []; for (let i = 0; i < N * N; i++) if (m[i]) this.cells.push(i);
     this.tm = toon({ rim: .12, rimColor: this.b.light }); this.tm.userData.own = true; this.base = new Build(); this.deco = new Build();
@@ -119,7 +119,7 @@ export class Room {
     const mt = toon({ map: wallTex(this.o.biome), rim: 0 }); mt.userData.own = true; const f = new THREE.Mesh(g, mt); f.receiveShadow = true; this.g.add(f); this.g.add(b.build(this.tm));
   }
   pickSlots(n) { // portes bien réparties sur les murs du fond
-    const mid = s => -Math.abs(s.ax === 'x' ? s.z : s.x), out = []; let c = this.slots.slice().sort((a, b) => mid(b) - mid(a) + (this.r() - .5) * 3);
+    const mid = s => -Math.abs(s.ax === 'x' ? s.z : s.x) - (this.o.doorAx && this.o.doorAx !== s.ax ? 99 : 0), out = []; let c = this.slots.slice().sort((a, b) => mid(b) - mid(a) + (this.r() - .5) * 3);
     for (const s of c) { if (out.length >= n) break; if (out.every(o => Math.hypot(o.x - s.x, o.z - s.z) > 5.4)) out.push(s); } if (out.length < n) for (const s of this.slots) { if (out.length >= n) break; if (out.every(o => Math.hypot(o.x - s.x, o.z - s.z) > 4)) out.push(s); } return out;
   }
   setDoors(list) {
@@ -171,7 +171,7 @@ export class Room {
     if (this.mt > .045) { this.mt = 0; for (const t of this.torches) { if (Math.abs(t.x - c.x) + Math.abs(t.z - c.z) > 26) continue; spark(t.x + rand(-.1, .1), t.y, t.z + rand(-.1, .1), Math.random() < .5 ? B.light : 0xffe090, { vy: rand(1, 2), vx: rand(-.2, .2), vz: rand(-.2, .2), life: rand(.3, .6), size: t.big ? .5 : .36, shape: 0 }); }
       spark(c.x + rand(-14, 14), rand(-1, 4), c.z + rand(-14, 14), B.motes, { vx: rand(-.4, .4), vy: B.plane === 1 ? rand(.6, 1.6) : rand(-.15, .3), vz: rand(-.4, .4), life: rand(2, 4), size: rand(.05, .11), shape: 0, a: .7 }); }
     // lumières ponctuelles : les plus proches de la caméra
-    const near = this.torches.map(t => ({ t, d: Math.hypot(t.x - c.x, t.z - c.z) })).sort((a, b) => a.d - b.d); G.lights.forEach((l, i) => { const n = near[i]; if (!n) { l.intensity = 0; return; } l.position.set(n.t.x, n.t.y + .4, n.t.z); l.color.set(B.light); l.intensity = clamp((22 - n.d) / 6) * (24 + Math.sin(this.t * 11 + i * 9) * 3 + Math.sin(this.t * 23 + i) * 2); });
+    const near = this.torches.map(t => ({ t, d: Math.hypot(t.x - c.x, t.z - c.z) })).sort((a, b) => a.d - b.d); G.lights.forEach((l, i) => { const n = near[i]; if (!n) { l.intensity = 0; return; } l.position.set(n.t.x + .7, n.t.y + .9, n.t.z + .7); l.color.set(B.light); l.intensity = clamp((22 - n.d) / 6) * (9 + Math.sin(this.t * 11 + i * 9) * 1.2 + Math.sin(this.t * 23 + i)); });
   }
   destroy() { dispose(this.g); }
 }

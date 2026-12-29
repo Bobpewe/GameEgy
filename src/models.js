@@ -4,11 +4,15 @@ import { Build, S, toon, INK, GLOW } from './gfx.js';
 import { damp, clamp, TAU } from './core.js';
 
 const PI = Math.PI;
+// Les géométries des monstres sont construites une seule fois par espèce, puis partagées.
+const geoCache = new Map(); let KEY = null;
+export const withKey = (k, f) => { KEY = k; try { return f(); } finally { KEY = null; } };
 export class Rig {
-  constructor(mat = toon()) { this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.body); this.j = { body: this.body }; this.cur = {}; this.mat = mat; mat.userData.own = true; this.ink = INK; this.phase = Math.random() * TAU; this.y0 = {}; }
+  constructor(mat = toon()) { this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.body); this.j = { body: this.body }; this.cur = {}; this.mat = mat; mat.userData.own = true; this.ink = INK; this.phase = Math.random() * TAU; this.key = KEY; }
   joint(name, parent, x, y, z, fn) {
     const g = new THREE.Group(); g.position.set(x, y, z); this.j[parent].add(g); this.j[name] = g; this.cur[name] = [0, 0, 0];
-    if (fn) { const b = new Build(); fn(b); g.add(b.build(this.mat, { outline: this.ink })); } return g;
+    if (!fn) return g; const k = this.key && this.key + '/' + name, hit = k && geoCache.get(k); if (hit) { for (const h of hit) { const m = new THREE.Mesh(h.g, h.t === 'body' ? this.mat : h.t === 'ink' ? this.ink : GLOW); if (h.t === 'body') m.castShadow = m.receiveShadow = true; else m.userData[h.t] = true; g.add(m); } return g; }
+    const b = new Build(); fn(b); const o = b.build(this.mat, { outline: this.ink }); if (k) geoCache.set(k, o.children.map(m => { m.geometry.userData.keep = true; return { g: m.geometry, t: m.userData.ink ? 'ink' : m.userData.glow ? 'glow' : 'body' }; })); g.add(o); return g;
   }
   pose(p, k, dt) {
     for (const n in this.cur) { const c = this.cur[n], t = p[n] || ZERO, g = this.j[n]; for (let i = 0; i < 3; i++) c[i] = damp(c[i], t[i], k, dt); g.rotation.set(c[0], c[1], c[2]); }
@@ -122,7 +126,7 @@ export const POSE = {
 };
 export const mix = (a, b) => ({ ...a, ...b });
 
-export const makeHero = weapon => humanoid({ skin: 0x9a6644, cloth: 0xf6efdc, top: 0xf6efdc, fem: true, head: 'hero', trim: 0x18a7b5, cape: 0x138a9c, cape2: 0x3fd8dc, capeW: .34, gem: 0x4ff0ff, rim: 0x7ff0ff, rimPow: .7, weaponR: weapon === 'bow' ? null : weapon, weaponL: weapon === 'bow' || weapon === 'claws' ? weapon : null });
+export const makeHero = weapon => humanoid({ scale: 1.13, headScale: 1.1, skin: 0x9a6644, cloth: 0xf6efdc, top: 0xf6efdc, fem: true, head: 'hero', trim: 0x18a7b5, cape: 0x138a9c, cape2: 0x3fd8dc, capeW: .34, gem: 0x4ff0ff, rim: 0x7ff0ff, rimPow: .7, weaponR: weapon === 'bow' ? null : weapon, weaponL: weapon === 'bow' || weapon === 'claws' ? weapon : null });
 export const NPCS = {
   anubis: () => humanoid({ skin: 0x1f1b38, cloth: 0xf0e6cc, trim: 0x2a4bb0, head: 'jackal', scale: 1.42, pads: 1, cape: 0x1b2a63, weaponR: WEAPONS.was, rim: 0x80a0ff }),
   thot: () => humanoid({ skin: 0x8a5a3e, cloth: 0xf0ead8, trim: 0x1c7a8a, head: 'ibis', scale: 1.25, cape: 0x1c5a6a, crown: b => { b.add(S.tor(.16, .03, 6, 14, PI), 0xe8e8ff, 0, .55, 0, 0, 0, PI); b.glow(S.cyl(.12, .12, .04, 16), 0xcfe8ff, 1.8, 0, .6, 0, PI / 2); } }),
@@ -200,12 +204,12 @@ export function ammout(scale = 2) { // crocodile, lion, hippopotame
 }
 // Apophis : tête + anneaux placés à chaque image le long d'une courbe.
 export function apophis() {
-  const r = new Rig(toon({ rimColor: 0xff70c0, rim: 1 })); r.h = 3.4; r.root.scale.setScalar(1); const c = 0x3a1240, c2 = 0xa03060, bl = 0x140618;
+  const r = new Rig(toon({ rimColor: 0xff70c0, rim: 1 })); r.h = 3.4; r.root.scale.setScalar(1.45); const c = 0x74308a, c2 = 0xe0507a, bl = 0x140618;
   r.joint('head', 'body', 0, 0, 0, b => {
     b.add(S.box(1.5, .7, 1.7), c, 0, .1, .1); b.add(S.box(1.1, .42, 1.5), c, 0, .12, 1.3); b.add(S.box(1.2, .1, 1.4), c2, 0, .38, .9); for (const s of [-1, 1]) { b.add(S.box(.3, .2, 1.1), bl, s * .55, .46, .5, .15, 0, 0); b.glow(S.sph(.2, 10, 8), 0xffc030, 2.8, s * .66, .26, .78, 0, 0, 0, .6, 1, 1.4); b.add(S.box(.06, .3, .06), 0x100008, s * .77, .26, .84); b.add(S.cone(.13, .75, 5), 0xfff0dc, s * .4, -.35, 1.75, PI); for (let i = 0; i < 4; i++) b.add(S.cone(.06, .24, 4), 0xfff0dc, s * .48, -.18, .7 + i * .25, PI); for (let i = 0; i < 3; i++) b.add(S.cone(.16, 1.1 - i * .2, 5), bl, s * (.5 + i * .16), .42 - i * .2, -.9, -1.3, 0, s * (.2 + i * .2)); }
     b.add(S.cyl(.34, .34, .08, 20), 0x2a0a10, 0, .7, -.1, .3); b.glow(S.tor(.36, .06, 8, 24), 0xff3030, 2.6, 0, .74, -.1, PI / 2 + .3);
   });
   r.joint('jaw', 'head', 0, -.25, .1, b => { b.add(S.box(1.15, .22, 2.2), c2, 0, -.08, 1.0); b.add(S.box(.7, .06, 1.7), 0xe05a70, 0, .05, 1.0); for (const s of [-1, 1]) for (let i = 0; i < 5; i++) b.add(S.cone(.06, .28, 4), 0xfff0dc, s * .46, .12, .8 + i * .28); });
-  const segs = []; for (let i = 0; i < 16; i++) { const b = new Build(), w = i < 3 ? .62 + i * .1 : .9; b.add(S.cyl(w, w, .75, 14), i % 2 ? c : 0x4a1a52, 0, 0, 0, PI / 2); b.add(S.box(w * 1.2, .16, .74), c2, 0, -w * .9, 0); b.add(S.cone(.2, .7, 4), bl, 0, w + .12, 0, -.7); if (i % 3 === 0) b.glow(S.tor(w + .02, .035, 6, 18), 0xff4060, 1.6, 0, 0, 0); const g = b.build(r.mat, { outline: r.ink }); r.root.parent; segs.push(g); }
+  const segs = []; for (let i = 0; i < 16; i++) { const b = new Build(), w = i < 3 ? .62 + i * .1 : .9; b.add(S.cyl(w, w, .75, 14), i % 2 ? c : 0x5a2272, 0, 0, 0, PI / 2); b.add(S.box(w * 1.2, .16, .74), c2, 0, -w * .9, 0); b.add(S.cone(.2, .7, 4), bl, 0, w + .12, 0, -.7); if (i % 3 === 0) b.glow(S.tor(w + .02, .035, 6, 18), 0xff4060, 1.6, 0, 0, 0); const g = b.build(r.mat, { outline: r.ink }); segs.push(g); }
   r.segs = segs; return r;
 }

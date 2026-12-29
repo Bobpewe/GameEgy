@@ -11,10 +11,10 @@ export function initAudio() {
   noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const ir = ac.createBuffer(2, ac.sampleRate * 2.4, ac.sampleRate); for (let c = 0; c < 2; c++) { const q = ir.getChannelData(c); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * (1 - i / q.length) ** 3; }
   verb = ac.createConvolver(); verb.buffer = ir; const vg = ac.createGain(); vg.gain.value = .32; verb.connect(vg); vg.connect(musicBus);
-  setVol(vol.music, vol.sfx); A.ready = true; next = ac.currentTime + .1; setInterval(tick, 60);
+  setVol(vol.music, vol.sfx); A.ready = true; A.ac = ac; A.out = comp; next = ac.currentTime + .1; setInterval(tick, 60);
   document.addEventListener('visibilitychange', () => (document.hidden ? ac.suspend() : ac.resume()));
 }
-export function setVol(m, s) { vol.music = m; vol.sfx = s; if (!ac) return; musicBus.gain.setTargetAtTime(m * .8, ac.currentTime, .1); sfxBus.gain.setTargetAtTime(s, ac.currentTime, .05); }
+export function setVol(m, s) { vol.music = m; vol.sfx = s; if (!ac) return; musicBus.gain.setTargetAtTime(m * 2, ac.currentTime, .1); sfxBus.gain.setTargetAtTime(s, ac.currentTime, .05); }
 
 // --- instruments
 const env = (g, t, a, p, d) => { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(p, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };

@@ -1,7 +1,7 @@
 // Bestiaire de la Douât. Chaque IA est un générateur : « yield t » attend t secondes.
 import { G, INK_GOLD, INK, S, addShake } from './gfx.js';
 import { W, later } from './state.js';
-import { humanoid, POSE, locomotion, mix, scorpion, scarab, cobra, baBird, isfetEye, larva } from './models.js';
+import { humanoid, POSE, locomotion, mix, scorpion, scarab, cobra, baBird, isfetEye, larva, withKey } from './models.js';
 import { tele, slash, burst, ring, dust, boom, beam, spark, afterimage } from './fx.js';
 import { hitHero, shot, inCone, inRect, statuses, wallHit, foeFire, alive, hurt } from './combat.js';
 import { clamp, damp, dist, angleTo, angDiff, turn, rand, pick, TAU, chance } from './core.js';
@@ -10,7 +10,7 @@ import { sfx } from './audio.js';
 export class Enemy {
   constructor(type, x, z, o = {}) {
     const T = TYPES[type]; Object.assign(this, { type, name: T.name, x, z, a: rand(TAU), r: T.r ?? .5, hp: 1, speed: T.speed, dmg: T.dmg, mass: T.mass || 1, color: T.color, fly: T.fly || 0, st: {}, kx: 0, kz: 0, kt: 0, kv: 0, born: o.born ?? .75, wait: 0, stunT: 0, stunImm: 0, hitT: 0, v: 0, act: null, pose: null, acting: false, elite: !!o.elite, summoned: !!o.summoned, T, tl: [] });
-    this.maxHp = this.hp = Math.round(T.hp * (o.hpMul || 1) * (o.elite ? 1.35 : 1)); this.armor = this.armorMax = o.elite ? Math.round(T.hp * .75 * (o.hpMul || 1)) : 0; this.rig = T.rig(); if (o.elite) { this.rig.root.scale.multiplyScalar(1.16); this.rig.setInk(INK_GOLD); this.r *= 1.12; } this.guard = T.guard;
+    this.maxHp = this.hp = Math.round(T.hp * (o.hpMul || 1) * (o.elite ? 1.35 : 1)); this.armor = this.armorMax = o.elite ? Math.round(T.hp * .75 * (o.hpMul || 1)) : 0; this.rig = withKey(type, T.rig); if (o.elite) { this.rig.root.scale.multiplyScalar(1.16); this.rig.setInk(INK_GOLD); this.r *= 1.12; } this.guard = T.guard;
     this.rig.root.position.set(x, 0, z); this.rig.root.rotation.y = this.a; this.rig.root.visible = false; G.scene.add(this.rig.root); this.co = T.ai(this); this.a = angleTo(this, W.hero); if (this.born > 0) tele('circle', { x, z, r: 1, dur: this.born, color: T.color });
   }
   stun(t) { if (this.boss) return; this.stunT = Math.max(this.stunT, t); this.stunImm = t + .55; this.cancel(); this.co = this.T.ai(this); this.wait = rand(.1, .35); this.act = null; this.pose = null; this.acting = false; }
@@ -19,7 +19,7 @@ export class Enemy {
   dead_() { return this.hp <= 0; }
   step(dt) {
     const h = W.hero, rg = this.rig; if (this.born > 0) { this.born -= dt; if (this.born <= 0) { rg.root.visible = true; burst(this.x, .6, this.z, [this.color, 0xffffff], 14, { speed: 5, up: 6 }); dust(this.x, this.z, 6); this.y = -1.2; } return true; }
-    if (this.hp <= 0) { this.dead += dt; this.cancel(); this.slide(dt); rg.dissolve(clamp(this.dead / .6)); this.sync(); if (this.dead > .62) { rg.root.removeFromParent(); return false; } return true; }
+    if (this.hp <= 0) { this.dead += dt; this.cancel(); this.slide(dt); rg.dissolve(clamp(this.dead / .6)); this.sync(); if (this.dead > .62) { rg.root.removeFromParent(); rg.mat.dispose(); return false; } return true; }
     statuses(this, dt); if (this.hp <= 0) return true; for (const k of ['stunImm', 'hitT']) if (this[k] > 0) this[k] -= dt; const slow = W.freeze > 0 ? 0 : this.st.slow > 0 ? .22 : 1, d = dt * slow; rg.flash(this.hitT > 0 ? .9 * this.hitT / .12 : this.st.burn > 0 ? .12 : 0, this.hitT > 0 ? 0xffffff : 0xff4000); if (!slow) rg.flash(.35, 0x60c0ff); this.slide(dt);
     this.mvx = this.mvz = 0; if (this.stunT > 0) { this.stunT -= dt; } else if (!slow) { /* figé */ } else { this.wait -= d; if (this.wait <= 0) { const r = this.co.next(d); this.wait = r.done ? 0 : r.value || 0; if (r.done && this.hp > 0) this.co = this.T.ai(this); } this.follow?.(d); }
     const v = Math.hypot(this.mvx, this.mvz); this.v = damp(this.v, v, 10, dt); if (!W.freeze || W.freeze <= 0) this.anim(d); if (!this.ghost && W.room.collide(this, this.r * .85) && this.kt > 0) wallHit(this); if (!this.boss && !this.ghost) for (const o of W.enemies) if (o !== this && o.hp > 0 && !o.hidden && !o.boss) { const q = dist(this, o), m = (this.r + o.r) * .92; if (q < m && q > .01) { const k = (m - q) * .25 / q; this.x += (this.x - o.x) * k; this.z += (this.z - o.z) * k; } } this.sync(); return true;
@@ -50,7 +50,7 @@ const H = o => () => humanoid(o);
 
 export const TYPES = {
   // ---- Rosétaou
-  momie: { name: 'Momie errante', hp: 68, speed: 2.7, dmg: 10, color: 0xe8d8a8, r: .5, rig: H({ skin: 0xcdbb94, cloth: 0xb8a57c, head: 'mummy', wraps: 0xa48f66, noCollar: 1, noPanel: 1, rim: 0xa0ffc0 }), stance: POSE.mummy, *ai(e) { yield rand(.1, .5); yield* e.chase(1.9); yield* e.melee({ wind: .55, r: 2.3, arc: 1.5, pose: [POSE.windUp, POSE.slam], lunge: 5, rec: .8 }); } },
+  momie: { name: 'Momie errante', hp: 68, speed: 2.8, dmg: 12, color: 0xe8d8a8, r: .5, rig: H({ skin: 0xcdbb94, cloth: 0xb8a57c, head: 'mummy', wraps: 0xa48f66, noCollar: 1, noPanel: 1, rim: 0xa0ffc0 }), stance: POSE.mummy, *ai(e) { yield rand(.1, .5); yield* e.chase(1.9); yield* e.melee({ wind: .55, r: 2.3, arc: 1.5, pose: [POSE.windUp, POSE.slam], lunge: 5, rec: .8 }); } },
   scorpion: { name: 'Scorpion de Serket', hp: 82, speed: 3.6, dmg: 13, color: 0xffa040, r: .65, mass: 1.3, rig: () => scorpion(), *ai(e) { yield* e.chase(6); if (chance(.35)) yield* e.strafe(rand(.5, 1), 5); if (e.d < 2.6) yield* e.melee({ wind: .5, r: 2.7, arc: 1.2, rec: .6 }); else yield* e.charge({ wind: .65, len: 7, w: 1.4, v: 17, rec: .95 }); } },
   scarabee: { name: 'Scarabée carnassier', hp: 17, speed: 5, dmg: 5, color: 0x40ffd0, r: .32, mass: .5, rig: () => scarab(), *ai(e) { yield rand(0, .4); yield* e.chase(2.6, 3); e.act = 'wind'; e.a = angleTo(e, W.hero); yield .34; e.act = 'fly'; let hit = 0; yield* e.during(.34, (dt, k) => { e.x += Math.sin(e.a) * 10 * dt; e.z += Math.cos(e.a) * 10 * dt; e.hop = Math.sin(k * Math.PI) * .7; if (!hit && e.d < .8) hit = hitHero(e.dmg, e, { kb: 2 }); }); e.hop = 0; e.act = null; yield* e.strafe(rand(.4, 1), 3.5); } },
   cobra: { name: 'Cobra cracheur', hp: 54, speed: 2.2, dmg: 9, color: 0x9aff40, r: .55, rig: () => cobra(), *ai(e) { if (e.d > 9 || !e.see()) yield* e.chase(8, 4); yield* e.strafe(rand(.6, 1.2), 7); yield* e.shoot({ kind: 'venom', wind: .6, n: e.elite ? 5 : 3, spread: .28, v: 8.5, rec: .9 }); } },
@@ -65,11 +65,12 @@ export const TYPES = {
   larve: { name: 'Larve d’Apophis', hp: 128, speed: 5, dmg: 15, color: 0xff5a7a, r: .6, mass: 9, rig: () => larva(), *ai(e) { // fouisseuse
       if (e.d > 4 || chance(.5)) { e.act = 'under'; yield .45; e.hidden = true; e.rig.root.visible = false; sfx('slam'); let p; for (let i = 0; i < 12; i++) { const a = rand(TAU), d = rand(1.6, 3.4); p = { x: W.hero.x + Math.sin(a) * d, z: W.hero.z + Math.cos(a) * d }; if (W.room.free(p.x, p.z, .6)) break; } if (!W.room.free(p.x, p.z, .5)) p = W.room.randomPoint(1, W.hero, 2, 8); e.x = p.x; e.z = p.z; const t = e.tele('circle', { x: e.x, z: e.z, r: 1.7, dur: .8 }); yield* e.during(.8, () => { if (chance(.3)) dust(e.x, e.z, 2, 0x5a3a7a); }); e.hidden = false; e.rig.root.visible = true; e.act = null; e.a = angleTo(e, W.hero); boom(e.x, e.z, 1.7, 0xff4a7a, 0xffffff, { shake: .3, n: 14 }); sfx('slam'); if (e.d < 2) hitHero(e.dmg, e, { kb: 7 }); yield .35; } if (e.d < 3.4) yield* e.melee({ wind: .5, r: 3.2, arc: 1.2, rec: .5 }); else yield* e.shoot({ kind: 'venom', wind: .5, n: 5, spread: .22, v: 9, rec: .7 }); yield rand(.3, .8); } },
 };
+export const warmTypes = l => l.forEach(t => withKey(t, TYPES[t].rig));
 export const POOLS = [
   [['momie', 2, 1], ['scarabee', 1, 1], ['scorpion', 3, 2], ['cobra', 2.5, 1]],
   [['lame', 3.4, 5], ['babouin', 3.2, 5], ['ba', 2.6, 5], ['pretre', 2.6, 6], ['scarabee', 1, 5], ['scorpion', 3, 6]],
   [['gardien', 5.5, 9], ['oeil', 3.6, 9], ['larve', 3.6, 9], ['lame', 3.4, 9], ['pretre', 2.6, 10], ['ba', 2.6, 9]],
 ];
 export function makeWaves(hour, hard) { // budgets par heure
-  const b = Math.floor((hour - 1) / 4), k = (hour - 1) % 4, n = hour === 1 ? 2 : k === 0 ? 2 : 3, waves = []; for (let w = 0; w < n; w++) { let B = [5, 9, 14][b] + k * [1.8, 2, 2.4][b] + w * 1.2 + hard * .8; if (hour === 1) B = 4 + w * 2; const wave = [], types = POOLS[b].filter(t => t[2] <= hour).sort(() => rand(-1, 1)).slice(0, 3); let guard = 0; while (B > .9 && wave.length < 11 && guard++ < 60) { const t = pick(types); if (t[1] > B + .5) { if (!types.some(q => q[1] <= B + .5)) break; continue; } if (t[0] === 'pretre' && wave.filter(q => q.type === 'pretre').length) continue; if (t[0] === 'scarabee') { const c = Math.min(4, Math.ceil(B / 1)); for (let i = 0; i < c; i++) wave.push({ type: 'scarabee' }); B -= c * .85; } else { const elite = hour > 1 && w === n - 1 && !wave.some(q => q.elite) && k > 0; wave.push({ type: t[0], elite }); B -= t[1] * (elite ? 1.7 : 1); } } if (!wave.length) wave.push({ type: 'momie' }); waves.push(wave); } return waves;
+  const b = Math.floor((hour - 1) / 4), k = (hour - 1) % 4, n = hour === 1 ? 2 : k === 0 ? 3 : 3 + (k === 2 && b > 0), waves = []; for (let w = 0; w < n; w++) { let B = [6.5, 11, 17][b] + k * [2.4, 2.8, 3.2][b] + w * 1.6 + hard * .8; if (hour === 1) B = 4.5 + w * 2.5; const wave = [], types = POOLS[b].filter(t => t[2] <= hour).sort(() => rand(-1, 1)).slice(0, 3); let guard = 0; while (B > .9 && wave.length < 11 && guard++ < 60) { const t = pick(types); if (t[1] > B + .5) { if (!types.some(q => q[1] <= B + .5)) break; continue; } if (t[0] === 'pretre' && wave.filter(q => q.type === 'pretre').length) continue; if (t[0] === 'scarabee') { const c = Math.min(4, Math.ceil(B / 1)); for (let i = 0; i < c; i++) wave.push({ type: 'scarabee' }); B -= c * .85; } else { const elite = hour > 1 && w === n - 1 && !wave.some(q => q.elite) && k > 0; wave.push({ type: t[0], elite }); B -= t[1] * (elite ? 1.7 : 1); } } if (!wave.length) wave.push({ type: 'momie' }); waves.push(wave); } return waves;
 }

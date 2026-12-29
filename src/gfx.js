@@ -5,7 +5,7 @@ import { damp, rand, clamp } from './core.js';
 
 export const G = { quality: 2, time: 0 };
 
-const ramp = new THREE.DataTexture(new Uint8Array([70, 70, 128, 190, 235, 255]), 6, 1, THREE.RedFormat);
+const ramp = new THREE.DataTexture(new Uint8Array([96, 96, 150, 205, 240, 255]), 6, 1, THREE.RedFormat);
 ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true;
 
 export function toon(opts = {}) {
@@ -77,7 +77,7 @@ export function initGfx(canvas) {
   // Réserve fixe de lumières : en changer le nombre recompilerait les shaders.
   G.lights = []; for (let i = 0; i < 5; i++) { const l = new THREE.PointLight(0xffa040, 0, 13, 1.6); G.scene.add(l); G.lights.push(l); }
   G.flashes = []; for (let i = 0; i < 2; i++) { const l = new THREE.PointLight(0xffffff, 0, 12, 1.5); l.userData.t = 0; G.scene.add(l); G.flashes.push(l); }
-  G.heroLight = new THREE.PointLight(0x8fe8ff, 7, 8, 1.4); G.scene.add(G.heroLight);
+  G.heroLight = new THREE.PointLight(0x8fe8ff, 5, 9, 1.4); G.scene.add(G.heroLight);
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
   G.composer = new EffectComposer(r, rt);
   G.composer.addPass(new RenderPass(G.scene, G.camera));
@@ -103,13 +103,13 @@ export function flash(x, z, color, power = 40, y = 1.5) {
 export function updateCam(dt, tx, tz, shakeScale = 1) {
   G.camPos.x = damp(G.camPos.x, tx, 6, dt); G.camPos.z = damp(G.camPos.z, tz, 6, dt);
   G.camZoom = damp(G.camZoom, G.zoomTarget, 3, dt);
-  const aspectFix = clamp(1.7 / G.camera.aspect, 1, 1.7), d = 36 * G.camZoom * Math.sqrt(aspectFix);
+  const aspectFix = clamp(1.7 / G.camera.aspect, 1, 1.7), d = 30.5 * G.camZoom * Math.sqrt(aspectFix);
   G.shake = Math.max(0, G.shake - dt * 2.6); const s = G.shake * G.shake * 0.7 * shakeScale;
   const ox = rand(-s, s), oz = rand(-s, s);
   G.camera.position.set(G.camPos.x + CAM_DIR.x * d + ox, CAM_DIR.y * d + rand(-s, s), G.camPos.z + CAM_DIR.z * d + oz);
   G.camera.lookAt(G.camPos.x + ox, 0.8, G.camPos.z + oz);
   G.sun.target.position.set(G.camPos.x, 0, G.camPos.z);
-  G.sun.position.set(G.camPos.x - 9, 26, G.camPos.z + 7);
+  G.sun.position.set(G.camPos.x - 5, 25, G.camPos.z + 13);
   for (const l of G.flashes) { l.userData.t = Math.max(0, l.userData.t - dt * 4); l.intensity = l.userData.t ** 2 * (l.userData.p || 0); }
   G.hurt = Math.max(0, G.hurt - dt * 1.8); G.wave = Math.max(0, G.wave - dt * 1.5);
 }
@@ -165,10 +165,10 @@ export class Build {
   }
   glow(geo, color, pow, ...r) { while (r.length < 9) r.push(r.length < 6 ? 0 : r.length === 6 ? 1 : r[6]); return this.add(geo, color, ...r, pow); }
   static geo(t) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(t.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(t.n, 3)); g.setAttribute('onormal', new THREE.Float32BufferAttribute(t.o, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(t.c, 3)); return g; }
-  build(mat, { outline = INK, shadow = true, receive = true, glowMat: gm } = {}) {
+  build(mat, { outline = INK, shadow = true, receive = true, glowMat: gm, glowInk } = {}) {
     const grp = new THREE.Group();
     if (this.a.p.length) { const geo = Build.geo(this.a), m = new THREE.Mesh(geo, mat); m.castShadow = shadow; m.receiveShadow = receive; grp.add(m); if (outline) { const o = new THREE.Mesh(geo, outline); o.userData.ink = true; grp.add(o); } }
-    if (this.g.p.length) { const m = new THREE.Mesh(Build.geo(this.g), gm || GLOW); m.userData.glow = true; grp.add(m); }
+    if (this.g.p.length) { const m = new THREE.Mesh(Build.geo(this.g), gm || GLOW); m.userData.glow = true; grp.add(m); if (glowInk) { const o = new THREE.Mesh(m.geometry, glowInk); o.userData.ink = true; grp.add(o); } }
     return grp;
   }
 }

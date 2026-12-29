@@ -39,7 +39,7 @@ kbd{font:700 .8em "Alegreya Sans",sans-serif;display:inline-block;min-width:1.7e
 .wallet .ic{stroke:var(--ink);stroke-width:1.6;paint-order:stroke}
 .hours{position:absolute;left:50%;top:.8em;transform:translateX(-50%);width:22em}
 .hours svg{width:100%;overflow:visible;display:block}
-.boss{position:absolute;left:50%;bottom:1.5em;transform:translateX(-50%);width:min(42em,46vw);text-align:center;text-shadow:0 .1em .2em var(--ink)}
+.boss{position:absolute;left:50%;top:.7em;transform:translateX(-50%);width:min(42em,46vw);text-align:center;text-shadow:0 .1em .2em var(--ink)}
 .boss h3{font-size:1.7em}.boss h3 small{font-size:.62em;color:var(--gold2)}
 .boss div{position:relative;height:1.15em;margin-top:.3em;background:var(--ink);border:.16em solid var(--gold);border-radius:.3em;overflow:hidden}.boss i,.boss b{position:absolute;inset:0;transform-origin:0 0}.boss i{background:#ffd0a0;transition:transform .5s .2s}.boss b{background:linear-gradient(#f0487a 45%,#a81850 46%)}
 .slots{position:absolute;left:1.4em;top:1.2em;display:grid;gap:.4em}
